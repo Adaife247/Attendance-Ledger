@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUOYE Ledger</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        #verify-btn {
+            background-color: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 12px;
+            padding: 20px 40px;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            width: 100%;
+            max-width: 300px;
+            transition: transform 0.1s;
+        }
+        #verify-btn:active {
+            transform: scale(0.95);
+        }
+        #status-message {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <h2 id="course-title">GST 101 Ledger</h2>
+    <p>Please ensure you are inside the lecture hall before tapping.</p>
+
+    <button id="verify-btn">📍 TAP TO VERIFY</button>
+    <p id="status-message"></p>
+
+    <script>
+        // 1. Initialize the Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Makes the app take up the whole screen
+        
+        const btn = document.getElementById("verify-btn");
+        const statusText = document.getElementById("status-message");
+
+        // 2. Generate a random Device UUID if one doesn't exist in local storage
+        // (In a real enterprise app, we'd use native app fingerprinting, but this simulates it for the PWA)
+        let deviceUUID = localStorage.getItem("device_uuid");
+        if (!deviceUUID) {
+            deviceUUID = crypto.randomUUID();
+            localStorage.setItem("device_uuid", deviceUUID);
+        }
+
+        btn.addEventListener("click", () => {
+            btn.disabled = true;
+            statusText.innerText = "Acquiring GPS coordinates...";
+            statusText.style.color = "orange";
+
+            // 3. Grab the GPS Location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(sendPayload, showError, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                });
+            } else {
+                statusText.innerText = "Geolocation is not supported by this browser.";
+                statusText.style.color = "red";
+            }
+        });
+
+        // 4. Send the Data to your Python Backend
+        async function sendPayload(position) {
+            statusText.innerText = "Verifying with server...";
+            
+            // Extract Telegram User ID
+            const telegramUser = tg.initDataUnsafe.user;
+            const telegramId = telegramUser ? telegramUser.id : 123456789; // Fallback for local testing
+
+            // We will hardcode the Session ID for testing right now
+            const payload = {
+                telegram_id: telegramId,
+                session_id: "33333333-3333-3333-3333-333333333333", 
+                student_lat: position.coords.latitude,
+                student_lng: position.coords.longitude,
+                device_uuid: deviceUUID
+            };
+
+            try {
+                // Change this URL later when we host the Python server online!
+                const response = await fetch("http://127.0.0.1:8000/api/check-in", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    statusText.innerText = `✅ Success! Marked as ${data.mark}.`;
+                    statusText.style.color = "green";
+                    btn.style.display = "none";
+                    
+                    // Close the Mini-App automatically after 2 seconds
+                    setTimeout(() => tg.close(), 2000); 
+                } else {
+                    statusText.innerText = `❌ Error: ${data.detail}`;
+                    statusText.style.color = "red";
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                statusText.innerText = "❌ Network Error. Make sure the server is running.";
+                statusText.style.color = "red";
+                btn.disabled = false;
+            }
+        }
+
+        function showError(error) {
+            statusText.innerText = "❌ Please enable Location Services to sign in.";
+            statusText.style.color = "red";
+            btn.disabled = false;
+        }
+    </script>
+</body>
+</html>
