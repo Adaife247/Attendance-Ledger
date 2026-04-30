@@ -8,6 +8,7 @@ import requests
 app = FastAPI()
 
 # Initialize Supabase (Replace with your actual URL and Key)
+TELEGRAM_TOKEN = "8639634028:AAGysY8qn6AJlBlzcb9AwD3aSjl8zIBKsZo"
 SUPABASE_URL = "https://cdowwazcsxpgnqpdjtgy.supabase.co"
 SUPABASE_KEY = "sb_publishable_czAyiDGal6Ubotl_Q_w89w_u4GAWIk8"
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
