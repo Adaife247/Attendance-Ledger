@@ -4,7 +4,7 @@ from supabase import create_client, Client
 from datetime import datetime, timezone
 from fastapi.responses import FileResponse
 import math
-
+import requests
 app = FastAPI()
 
 # Initialize Supabase (Replace with your actual URL and Key)
