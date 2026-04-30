@@ -84,3 +84,34 @@ async def process_attendance(payload: CheckInPayload):
         raise HTTPException(status_code=400, detail="Hardware or Duplicate Signature detected.")
 
     return {"status": "success", "mark": attendance_status, "distance_meters": int(distance)}
+# --- TELEGRAM WEBHOOK (Listens to the Bot) ---
+@app.post("/webhook")
+async def telegram_webhook(request: Request):
+    data = await request.json()
+    
+    # Check if we got a text message
+    if "message" in data and "text" in data["message"]:
+        chat_id = data["message"]["chat"]["id"]
+        text = data["message"]["text"]
+        
+        # If the student types /start, we send them the Mini-App button!
+        if text == "/start":
+            url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+            
+            # Note: Replace YOUR_RENDER_URL with your actual Render link
+            payload = {
+                "chat_id": chat_id,
+                "text": "Welcome to the FUOYE GST 101 Ledger.\n\nMake sure you are in the lecture hall, then tap the button below to sign in.",
+                "reply_markup": {
+                    "inline_keyboard": [[
+                        {
+                            "text": "📍 Open Ledger",
+                            "web_app": {"url": "YOUR_RENDER_URL_HERE"} 
+                        }
+                    ]]
+                }
+            }
+            # Fire the message back to Telegram
+            requests.post(url, json=payload)
+            
+    return {"status": "ok"}
