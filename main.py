@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from supabase import create_client, Client
 from datetime import datetime, timezone
+from fastapi.responses import FileResponse
 import math
 
 app = FastAPI()
@@ -29,7 +30,10 @@ class CheckInPayload(BaseModel):
     student_lat: float
     student_lng: float
     device_uuid: str
-
+# --- THE FRONTEND SERVER ---
+@app.get("/")
+async def serve_frontend():
+    return FileResponse("index.html")
 # --- THE ZERO-INPUT CHECK-IN ENDPOINT ---
 @app.post("/api/check-in")
 async def process_attendance(payload: CheckInPayload):

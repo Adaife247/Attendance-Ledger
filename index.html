@@ -104,7 +104,7 @@
 
             try {
                 // Change this URL later when we host the Python server online!
-                const response = await fetch("http://127.0.0.1:8000/api/check-in", {
+                const response = await fetch("/api/check-in", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(payload)
